@@ -1,1 +1,62 @@
-# dusktown
+# Dusk Town - how to put it online and use it (simple version)
+
+Dusk Town is a 3D detective game. Rose Whitfield is missing. Students drive around the town of Bandar Senja,
+talk to people, answer questions to earn clues, face the gang, and find Rose before midnight.
+
+## The files you upload (3 files + the portraits and textures folders)
+| File | What it is |
+|---|---|
+| `index.html` | The student game |
+| `teacher.html` | Your control page |
+| `peerjs.min.js` | The small helper that lets students connect to you (same one Midnight Files uses) |
+
+## Put it online (GitHub Pages, same as EduStrike)
+1. On GitHub, create a new repository (for example `dusktown`). Set it Public.
+2. Click **Add file > Upload files** and drag in the 3 files. Press **Commit changes**.
+3. Go to **Settings > Pages**. Under "Branch" choose `main` and `/ (root)`. Press **Save**.
+4. After a minute your game is at `https://YOUR-NAME.github.io/dusktown/` (teacher page: add `teacher.html`).
+
+## Every lesson
+1. Open `teacher.html` on your laptop. Keep this page open all lesson (if you close it, every student locks).
+2. Choose your settings (see below), then press **Copy student link** and put it in Google Classroom, or tell students the room code.
+3. Press **Open game**. Students type their first name and play. Use **Pause** or **Close** at any time.
+4. When class ends, press **Download CSV** for the results.
+
+## Settings (all on the teacher page)
+| Setting | Choices |
+|---|---|
+| Play mode | Solo / Teams (clues are shared as notices) / Free play (students pick Quick or Episodes) |
+| Version | Quick Case (one 25-minute session) / Episodes (4 parts, progress saved on that student's Chromebook) |
+| Darkest ending | Gentle (Rose always safe: endings A, B, C) / Tense (can stay open: A, B, D) / Full (sad ending possible: A, B, E) |
+| Clock | Relaxed (time moves only while driving) / Normal |
+| Lesson language | English only / English + BM (BM shown only on Bahasa and Sejarah questions) |
+| Graphics | Auto / Low / Medium / High |
+| Sound | Each student has a Sound button (On / Low / Off). Use headphones in class. |
+| Voices | Each student has a Voices button (On / Off). Characters and questions are read aloud. |
+| Realism level | 0 Calm (no weapons), 1 Action (default: fists, bat, taser, smoke), 2 Real (+ pistol and shotgun, gangsters shoot back, car damage), 3 Full (+ blood, warning card) |
+| Weapons (v4.0) | On / Off. Off = no weapons at all for the whole class (torch and first aid stay) |
+| Per student level | Change one student's level in the table at any time |
+
+The student's detective work decides the ending **inside** the limit you set: good evidence and catching the villain's lies give the best ending.
+
+## Controls (v4.0)
+| Key / mouse | What it does |
+|---|---|
+| Click the game | Mouse look: move the mouse to look around (Esc gives the mouse back) |
+| W / S, A / D | Walk forward / back, step left / right (arrow keys turn) |
+| Left click / Right click | Use weapon / aim |
+| 1-5 or mouse wheel | Fists, bat, taser, pistol, shotgun (only the ones found and allowed) |
+| R / G / L | Reload / smoke grenade / torch |
+| Z / Shift / C / E | Sneak / run / car in-out / talk |
+Weapons only work on gangsters. Aiming at other people shows "Hold fire" and nothing happens.
+
+## What students learn
+Every clue is a question: English reading and vocabulary, maths and logic, Bahasa Malaysia, Sejarah, geography, science.
+A wrong answer is never a dead end: hint, then one wrong choice removed, then the answer is shown. There is an exit ticket (3 questions) and
+a "Practise next" list at the end. The CSV shows clues, questions right first time, hints, minutes and exit ticket per student.
+
+## Limits (please read)
+- Needs internet. Strict school networks can block PeerJS (the connection helper). Test once at school.
+- Teacher control is "soft": it locks the game page. A student who really tries can bypass it (same as Midnight Files).
+- Saved progress lives in that browser. A different Chromebook or cleared browser = no save.
+- Not yet tested on a real Chromebook: see HANDOVER.md.
