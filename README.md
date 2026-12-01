@@ -25,7 +25,7 @@ talk to people, answer questions to earn clues, face the gang, and find Rose bef
 ## Settings (all on the teacher page)
 | Setting | Choices |
 |---|---|
-| Play mode | Solo / Teams (clues are shared as notices) / Free play (students pick Quick or Episodes) |
+| Play mode | Solo / Teams (v4.1: shared case, jobs, team race - see below) / Free play (students pick Quick or Episodes) |
 | Version | Quick Case (one 25-minute session) / Episodes (4 parts, progress saved on that student's Chromebook) |
 | Darkest ending | Gentle (Rose always safe: endings A, B, C) / Tense (can stay open: A, B, D) / Full (sad ending possible: A, B, E) |
 | Clock | Relaxed (time moves only while driving) / Normal |
@@ -60,3 +60,15 @@ a "Practise next" list at the end. The CSV shows clues, questions right first ti
 - Teacher control is "soft": it locks the game page. A student who really tries can bypass it (same as Midnight Files).
 - Saved progress lives in that browser. A different Chromebook or cleared browser = no save.
 - Not yet tested on a real Chromebook: see HANDOVER.md.
+
+
+## Team play (v4.1)
+1. Set **Play mode = Teams** and press **Open game**. Students join and wait on a "waiting for a team" screen.
+2. Choose Teams of 2, 3 or 4 and press **Make teams**. Teams are named after colours (Red, Blue...).
+3. Each student picks a job: **Detective** (free hints, catches lies), **Scout** (sees clue places, hears gangsters), **Guard** (tougher, stronger, fast revive), **Driver** (faster car, more smoke, 3 passenger seats). Anyone can still do anything. Change a job in the table if needed.
+4. Teammates share ONE notebook, ONE clock and ONE ending. They see each other in town (team colour + name tag), can ride in each other's cars (C) and revive each other (E). Other teams appear in their own colour.
+5. Weapons never hurt other students ("Hold fire").
+6. At the end, the team votes on who took Rose. Watch the **Team race** box: points for clues, pins, lies caught, right answers, the ending and solving first.
+- Students who join late go into the smallest team. To move a student, type the team name in their row.
+- **New team cases** starts the case again for every team (teams and jobs stay). Making new teams also starts new cases.
+- Keep your teacher laptop awake, plugged in and on the WiFi: in team play every message goes through it.
