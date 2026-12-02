@@ -1,0 +1,37 @@
+{
+ "music_title_day": {
+  "file": "music_title_day.mp3",
+  "secs": 75.0,
+  "loop": true
+ },
+ "music_night": {
+  "file": "music_night.mp3",
+  "secs": 75.0,
+  "loop": true
+ },
+ "music_chase": {
+  "file": "music_chase.mp3",
+  "secs": 75.0,
+  "loop": true
+ },
+ "music_ending_good": {
+  "file": "music_ending_good.mp3",
+  "secs": 70.0,
+  "loop": false
+ },
+ "music_ending_sad": {
+  "file": "music_ending_sad.mp3",
+  "secs": 70.0,
+  "loop": false
+ },
+ "amb_rain": {
+  "file": "amb_rain.mp3",
+  "secs": 40.0,
+  "loop": true
+ },
+ "amb_town": {
+  "file": "amb_town.mp3",
+  "secs": 40.0,
+  "loop": true
+ }
+}

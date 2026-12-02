@@ -3,12 +3,15 @@
 Dusk Town is a 3D detective game. Rose Whitfield is missing. Students drive around the town of Bandar Senja,
 talk to people, answer questions to earn clues, face the gang, and find Rose before midnight.
 
-## The files you upload (3 files + the portraits and textures folders)
+## The files you upload (3 files + the portraits, textures, audio and voices folders)
 | File | What it is |
 |---|---|
 | `index.html` | The student game |
 | `teacher.html` | Your control page |
 | `peerjs.min.js` | The small helper that lets students connect to you (same one Midnight Files uses) |
+| `audio/` (v4.2) | Music and background sounds (about 5 MB) |
+| `voices/` (v4.2) | Real character voices (grows as you make more with the Sound Maker) |
+| `sound-maker.html` (v4.2) | Your page for making more voices (your key is never stored in it) |
 
 ## Put it online (GitHub Pages, same as EduStrike)
 1. On GitHub, create a new repository (for example `dusktown`). Set it Public.
@@ -31,7 +34,7 @@ talk to people, answer questions to earn clues, face the gang, and find Rose bef
 | Clock | Relaxed (time moves only while driving) / Normal |
 | Lesson language | English only / English + BM (BM shown only on Bahasa and Sejarah questions) |
 | Graphics | Auto / Low / Medium / High |
-| Sound | Each student has a Sound button (On / Low / Off). Use headphones in class. |
+| Sound | v4.2: real music (day / night / chase / endings), background sounds, real voices (more coming) and better effects. Teacher page: "Sound for the whole class" On / Low / Off. Each student still has a Sound button (they can only go quieter than the teacher). Use headphones in class. |
 | Voices | Each student has a Voices button (On / Off). Characters and questions are read aloud. |
 | Realism level | 0 Calm (no weapons), 1 Action (default: fists, bat, taser, smoke), 2 Real (+ pistol and shotgun, gangsters shoot back, car damage), 3 Full (+ blood, warning card) |
 | Weapons (v4.0) | On / Off. Off = no weapons at all for the whole class (torch and first aid stay) |

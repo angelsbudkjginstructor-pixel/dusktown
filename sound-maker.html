@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dusk Town - Sound Maker</title>
+<!-- =====================================================================
+     DUSK TOWN v4.2 - SOUND MAKER (Part A: music prompts, Part B: Voice Maker)
+     ---------------------------------------------------------------------
+     WHAT IT DOES
+       Turns every spoken line of the game into a real voice file, using
+       YOUR free Google AI Studio key. Each character gets their own voice.
+     HOW IT IS SAFE
+       - The key is kept only in THIS browser on THIS computer (never in the zip).
+       - Finished voices are saved in the browser (IndexedDB), so closing the
+         page loses nothing. Press Start again and it carries on.
+       - When Google's daily free limit runs out, it stops by itself and tells
+         you when to come back. It never pays for anything.
+       - A line is never made twice (duplicate check by line id).
+     WHAT YOU GET
+       "Download zip" gives dusk-voices.zip: one .wav per voice part plus
+       voices.json (the list the game reads). Send that zip to Claude.
+     The line list (VOICE_LINES below) is made by tools/harvest_voice_lines.mjs.
+     ===================================================================== -->
+<style>
+  :root { --bg:#14121c; --card:#1f1b2b; --ink:#f2eee6; --mute:#a59fb5; --gold:#ffd27a; --ok:#5fd38a; --bad:#ff6b6b; --blue:#6aa8ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:18px 22px; background:#0d0b13; border-bottom:2px solid #2b2540; }
+  header h1 { margin:0; font-size:22px; color:var(--gold); }
+  header p { margin:4px 0 0; color:var(--mute); }
+  main { max-width:1050px; margin:0 auto; padding:16px; }
+  section { background:var(--card); border-radius:12px; padding:16px 18px; margin:14px 0; border-left:5px solid var(--blue); }
+  section.s1 { border-left-color:#f08a3c; } section.s2 { border-left-color:#b070ff; } section.s3 { border-left-color:var(--ok); } section.s4 { border-left-color:var(--gold); }
+  h2 { margin:0 0 8px; font-size:18px; }
+  .step { display:inline-block; background:#0008; border-radius:20px; padding:0 10px; margin-right:6px; color:var(--gold); }
+  input[type=password], input[type=text], select { background:#0d0b13; color:var(--ink); border:1px solid #3a3350; border-radius:8px; padding:7px 9px; font:inherit; }
+  input.key { width:min(440px, 100%); }
+  button { background:#3a3350; color:var(--ink); border:0; border-radius:8px; padding:8px 14px; font:inherit; cursor:pointer; margin:2px; }
+  button:hover { filter:brightness(1.25); } button:disabled { opacity:.45; cursor:default; }
+  button.big { background:var(--ok); color:#0b1a10; font-weight:700; padding:11px 22px; font-size:16px; }
+  button.stop { background:var(--bad); color:#200; font-weight:700; }
+  button.gold { background:var(--gold); color:#221a00; font-weight:700; }
+  table { width:100%; border-collapse:collapse; }
+  td, th { padding:5px 6px; border-bottom:1px solid #2b2540; text-align:left; vertical-align:middle; }
+  th { color:var(--mute); font-weight:600; font-size:13px; }
+  .note { color:var(--mute); font-size:13.5px; }
+  .msg { padding:9px 12px; border-radius:8px; margin:8px 0; background:#0006; }
+  .msg.ok { border-left:4px solid var(--ok); } .msg.bad { border-left:4px solid var(--bad); } .msg.wait { border-left:4px solid var(--gold); }
+  .bar { height:16px; background:#0d0b13; border-radius:9px; overflow:hidden; margin:8px 0; }
+  .bar > div { height:100%; width:0; background:linear-gradient(90deg, var(--ok), var(--gold)); transition:width .3s; }
+  #log { max-height:160px; overflow:auto; font:12.5px/1.45 ui-monospace, monospace; background:#0d0b13; border-radius:8px; padding:8px; white-space:pre-wrap; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }
+  .lines { max-height:420px; overflow:auto; }
+  .lines td.t { font-size:13.5px; }
+  .tag { font-size:12px; padding:1px 7px; border-radius:10px; background:#0008; white-space:nowrap; }
+  .done { color:var(--ok); } .todo { color:var(--mute); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎵 Dusk Town - Sound Maker</h1>
+  <p><b>Part A:</b> music and background sounds (Gemini app). <b>Part B:</b> a real voice for every line (free AI Studio key). <span id="totalTop"></span></p>
+</header>
+<main>
+
+<!-- ================= PART A: MUSIC (Gemini app, Lyria) ================= -->
+<section class="s4" style="border-left-color:#ff5fa8">
+  <h2><span class="step">Part A</span>Music and background sounds (Gemini app)</h2>
+  <p class="note"><b>How:</b> open <b>gemini.google.com</b> (or the Gemini app) → <b>+ / Tools</b> → <b>Create music</b>.
+  For <b>Full</b> length, switch the model to <b>Pro</b> first. Set <b>no vocals (instrumental)</b>.
+  Paste a prompt with the Copy button, make the track, press <b>Download</b>, then <b>rename the file</b> to the name shown (keep .mp3 or whatever Gemini gives).
+  Not happy? Press make again. Tick each one when it is done (ticks are saved).</p>
+  <p class="note">🌧️ Background sounds (S1-S4): if Gemini adds music to them, try once more. If it still adds music, skip it: I will make that one in code instead.</p>
+  <table id="music"><thead><tr><th>✓</th><th>#</th><th>Save as</th><th>Length</th><th>Prompt</th><th></th></tr></thead><tbody></tbody></table>
+  <p class="note">When done, put all the files in one folder, zip it as <b>dusk-music.zip</b> and send it to Claude (with dusk-voices.zip from Part B).</p>
+</section>
+
+<!-- ================= STEP 1: KEY ================= -->
+<section class="s1">
+  <h2><span class="step">Part B</span> Voices</h2>
+  <h2><span class="step">B1</span>Paste your free key</h2>
+  <p class="note">Get it at <b>aistudio.google.com</b> → <b>Get API key</b> → <b>Create API key</b> (sign in with your Google account, no credit card). The key stays only in this browser.</p>
+  <input class="key" id="key" type="password" placeholder="Paste your key here (starts with AIza...)" autocomplete="off">
+  <button id="showKey">Show</button>
+  <button id="testKey" class="gold">Test my key</button>
+  <div id="keyMsg"></div>
+</section>
+
+<!-- ================= STEP 2: CAST ================= -->
+<section class="s2">
+  <h2><span class="step">B2</span>Check the voices (optional)</h2>
+  <p class="note">Each character already has a voice picked for them. Press ▶ to hear a sample. If you change a voice AFTER making lines, press "Redo" so that character is made again.</p>
+  <table id="cast"><thead><tr><th>Character</th><th>Lines</th><th>Voice</th><th>How they speak (short)</th><th></th></tr></thead><tbody></tbody></table>
+</section>
+
+<!-- ================= STEP 3: MAKE ================= -->
+<section class="s3">
+  <h2><span class="step">B3</span>Make the voices</h2>
+  <button id="start" class="big">▶ Start / Carry on</button>
+  <button id="pause" class="stop" disabled>⏸ Pause</button>
+  <span class="note">&nbsp; Wait between lines: <select id="gap"><option value="7">7 s (safe)</option><option value="13">13 s (very safe)</option><option value="4">4 s (fast)</option></select></span>
+  <div class="bar"><div id="bar"></div></div>
+  <div id="status" class="msg">Not started.</div>
+  <div id="log"></div>
+  <p class="note">Leave this tab open while it works (other tabs are fine). If it stops for the day, just come back and press Start.</p>
+</section>
+
+<!-- ================= LIST: listen + redo ================= -->
+<section>
+  <h2>Listen to the lines</h2>
+  <p class="note">Show: <select id="filter"><option value="">Everyone</option></select> <select id="filterDone"><option value="">All</option><option value="done">Made</option><option value="todo">Not made yet</option></select></p>
+  <div class="lines"><table id="lines"><tbody></tbody></table></div>
+</section>
+
+<!-- ================= STEP 4: DOWNLOAD ================= -->
+<section class="s4">
+  <h2><span class="step">B4</span>Download and send</h2>
+  <p class="note">When all lines are made (or any time, to send what you have), download the zip and send it to Claude in your Dusk Town chat.</p>
+  <button id="zip" class="gold">⬇ Download zip (dusk-voices.zip)</button>
+  <button id="wipe">Delete all made voices (start again)</button>
+  <div id="zipMsg"></div>
+</section>
+
+</main>
+
+<script>
+/* =====================================================================
+   0. SETTINGS (change here)
+   ===================================================================== */
+const VOICE_LINES = {"count":173,"files":191,"lines":[{"id":"g36c1v","parts":[{"who":"clara","say":"Rose Whitfield, 15, did not come home last night. Her father is sick with worry."}]},{"id":"yt5c97","parts":[{"who":"clara","say":"Read this note from the tuition centre. It is the last report we have."}]},{"id":"1ap3pyh","parts":[{"who":"narrator","say":"Rose's case file"}]},{"id":"fmqvlm","parts":[{"who":"narrator","say":"Rose left the tuition centre at 5:30 pm with a green notebook. She was walking to the hardware shop but never arrived."}]},{"id":"kurxuf","parts":[{"who":"narrator","say":"Read. Rose left the tuition centre at 5:30 pm. She walked towards the hardware shop, but she never arrived. Where was Rose going?"}]},{"id":"twit1v","parts":[{"who":"daniel","say":"Rose's diary has a number lock. She left a note: it opens with the next number in her favourite pattern."}]},{"id":"uv6w74","parts":[{"who":"daniel","say":"3, 6, 12, 24 ... I cannot work it out. Please help."}]},{"id":"jevnak","parts":[{"who":"narrator","say":"Rose's locked diary"}]},{"id":"34rwvm","parts":[{"who":"narrator","say":"Inside the diary. I found something terrible in the Town Fund. I made a copy. I told only one person. Then your phone buzzes. Do not trust the one who helps you."}]},{"id":"ocq2u8","parts":[{"who":"narrator","say":"The lock pattern is 3, 6, 12, 24, ... What is the next number?"}]},{"id":"6tvtwu","parts":[{"who":"laura","say":"Rose was so worried on Monday. She asked me what a 'ledger' is."}]},{"id":"rfwfv3","parts":[{"who":"laura","say":"I also saw her talking to Mr. Cole outside the centre. She looked scared."}]},{"id":"1k5q4il","parts":[{"who":"narrator","say":"The word ledger"}]},{"id":"11gswfe","parts":[{"who":"narrator","say":"Rose asked what a ledger is, so she was reading money records. Ms. Bennett saw her talking to Mr. Cole outside the tuition centre on Monday."}]},{"id":"1codzmc","parts":[{"who":"narrator","say":"A ledger is a book that records ..."}]},{"id":"15ztrae","parts":[{"who":"parker","say":"Rose came in on Monday. She bought a notebook and some pens, then she asked where to make copies."}]},{"id":"1aeupfc","parts":[{"who":"narrator","say":"The receipt"}]},{"id":"1uu2o1","parts":[{"who":"narrator","say":"Rose bought supplies at Warung Senja and asked where she could make photocopies. She was hiding a copy of something."}]},{"id":"gvnoxx","parts":[{"who":"narrator","say":"Rose bought a notebook for 3 coins and 2 pens for 2 coins each. She paid with 10 coins. How much change did she get?"}]},{"id":"1vk30rq","parts":[{"who":"ethan","say":"The Town Fund book is kept here at the town hall. Page 14 is torn out!"}]},{"id":"1ufitk","parts":[{"who":"ethan","say":"The first page says the book began on Independence Day. But I forgot which year."}]},{"id":"1oxdvet","parts":[{"who":"narrator","say":"The torn ledger page"}]},{"id":"1cyhc7s","parts":[{"who":"narrator","say":"The Town Fund ledger is missing page 14. Money meant for the town was taken. The torn page has a smudged signature starting with J."}]},{"id":"7bmwqr","parts":[{"who":"narrator","say":"The book began on Independence Day. In which year did Malaya become independent?"}]},{"id":"1cum8e3","parts":[{"who":"pete","say":"A grey van filled up here last night. The driver wore a red cap. They drove away quickly."}]},{"id":"1gkso9z","parts":[{"who":"pete","say":"They went towards the sea. Look at the map: the sea is at the bottom."}]},{"id":"15h1tne","parts":[{"who":"narrator","say":"The grey van"}]},{"id":"1svqk8x","parts":[{"who":"narrator","say":"A grey van with a red-capped driver drove from the petrol station towards the sea the harbour side last night."}]},{"id":"18c9bbn","parts":[{"who":"narrator","say":"On a map, North is at the top. The sea is at the bottom. Which direction did the van drive?"}]},{"id":"15ggl5l","parts":[{"who":"narrator","say":"You raise the binoculars. Far away, a light flickers in a window of the old cannery."}]},{"id":"1ycb013","parts":[{"who":"narrator","say":"A storm is rolling in. You see a flash of lightning... then wait... then hear the thunder."}]},{"id":"my2b0h","parts":[{"who":"narrator","say":"Lights on the hill"}]},{"id":"1cvt1hv","parts":[{"who":"narrator","say":"From the hill you saw a light flickering in the old cannery. Someone is inside."}]},{"id":"1v5jjq4","parts":[{"who":"narrator","say":"You see lightning first and hear thunder later. Why?"}]},{"id":"p935e3","parts":[{"who":"sam","say":"A man in a red cap paid me to carry an envelope to the old cinema. He looked very nervous."}]},{"id":"jmt36a","parts":[{"who":"sam","say":"The envelope was marked for J."}]},{"id":"yjb9vw","parts":[{"who":"narrator","say":"Old Sam's envelope"}]},{"id":"17c666d","parts":[{"who":"narrator","say":"A man in a red cap Tommy paid Old Sam to deliver a sealed envelope to the old cinema. It was marked for J."}]},{"id":"1h2knpv","parts":[{"who":"narrator","say":"Old Sam said the man looked nervous. What does nervous mean?"}]},{"id":"2awc3z","parts":[{"who":"narrator","say":"Big Vince's word"}]},{"id":"b5hntc","parts":[{"who":"narrator","say":"Big Vince says his gang never took Rose. A helpful business partner owes the gang a lot of money and lied that Rose stole it."}]},{"id":"10u29c3","parts":[{"who":"narrator","say":"Tommy's confession"}]},{"id":"n9y727","parts":[{"who":"narrator","say":"Tommy admits he was told to keep Rose quiet at the old cannery. The order came from a man who pretends to help the Whitfields."}]},{"id":"1ve6fwf","parts":[{"who":"daniel","say":"The back-room desk is locked. My partner and I share it. Can you open it?"}]},{"id":"j4ohii","parts":[{"who":"narrator","say":"The back-room letter"}]},{"id":"1hlt88f","parts":[{"who":"narrator","say":"a letter from the harbour gang. To the partner at Whitfield Hardware: pay what you owe by Friday. No name is written."}]},{"id":"9l8929","parts":[{"who":"narrator","say":"The cash box was short by 5 coins every day for 4 days. How many coins are missing?"}]},{"id":"bodmza","parts":[{"who":"narrator","say":"Rose's voice message"}]},{"id":"v7tg7u","parts":[{"who":"narrator","say":"Rose is inside the cannery, alive."}]},{"id":"79ksho","parts":[{"who":"vince","say":"My boat leaves at 9:00 pm. It takes 2 hours to load. When must we start loading?"}]},{"id":"1632m9s","parts":[{"who":"vince","say":"Which word means the SAME as 'honest'?"}]},{"id":"lh13j2","parts":[{"who":"vince","say":"All my crew wear black. Dex is in my crew. So what do we know about Dex?"}]},{"id":"1ke7qhu","parts":[{"who":"narrator","say":"6 x 7. What is the code?"}]},{"id":"r0rw4m","parts":[{"who":"narrator","say":"I turn water into ice when I am cold. What temperature does water freeze at?"}]},{"id":"111nb9h","parts":[{"who":"narrator","say":"Which word is a VERB (an action)?"}]},{"id":"xqw1zm","parts":[{"who":"narrator","say":"QUICK! The gas valve shows 100. You must turn it down by 35. What number do you turn it to?"}]},{"id":"1tsq5p","parts":[{"who":"narrator","say":"QUICK! A guard walks past every 10 minutes. He passed at 10:00 pm. When does he pass next?"}]},{"id":"1b6c0ff","parts":[{"who":"narrator","say":"A van drives 20 km each hour. How far does it go in 3 hours?"}]},{"id":"jicesz","parts":[{"who":"narrator","say":"Which word means the OPPOSITE of brave?"}]},{"id":"nmr5nk","parts":[{"who":"narrator","say":"Which direction is opposite to East?"}]},{"id":"1y9uke0","parts":[{"who":"narrator","say":"What does a battery give a phone?"}]},{"id":"ngvo1i","parts":[{"who":"narrator","say":"What comes next? Red, Blue, Red, Blue, Red, ..."}]},{"id":"1ijmcen","parts":[{"who":"narrator","say":"Who was the first Prime Minister of Malaya?"}]},{"id":"1nn190g","parts":[{"who":"narrator","say":"Which Malay word means friend?"}]},{"id":"4h3r3h","parts":[{"who":"narrator","say":"Big Vince folds his arms."},{"who":"vince","say":"So you are the detective. People say you are clever. Prove it."}]},{"id":"h8khga","parts":[{"who":"vince","say":"Three questions. Answer well and I will tell you what I know about the girl."}]},{"id":"lgvkjx","parts":[{"who":"narrator","say":"Big Vince laughs."},{"who":"vince","say":"You are sharp! Fine. I never touched Rose."}]},{"id":"187g67b","parts":[{"who":"vince","say":"Someone close to her family owes me a lot of money. He told me Rose stole it from us. A lie! Go and find the man who always smiles and always helps."}]},{"id":"151n74x","parts":[{"who":"narrator","say":"Big Vince scowls."},{"who":"vince","say":"Not so clever. But I am not a monster. I never touched Rose."}]},{"id":"1mfm1u","parts":[{"who":"vince","say":"A partner owes my gang. He lied about the girl. Now get out of my harbour... my boys will see you off."}]},{"id":"15dcecd","parts":[{"who":"narrator","say":"Tommy leans on a stall."},{"who":"tommy","say":"So you are the detective. Rose is not your business. Walk away."}]},{"id":"44m87i","parts":[{"who":"tommy","say":"Prove you are sharp. Big Vince pays 12 coins for the first job, then 9 coins for each of 2 more jobs. How many coins is that in all?"}]},{"id":"175h2iw","parts":[{"who":"narrator","say":"Tommy nods slowly."},{"who":"tommy","say":"Not bad. Big Vince would like you. He waits at the harbour after dark. I will be around."}]},{"id":"1r261zg","parts":[{"who":"narrator","say":"Tommy sneers."},{"who":"tommy","say":"Get lost, detective. Next time, think before you speak."}]},{"id":"ab4u61","parts":[{"who":"narrator","say":"Tommy is hiding in the dusty old cinema, sweating."}]},{"id":"esf0fm","parts":[{"who":"tommy","say":"I was at the harbour from 7:00 to 9:00. Then it took me 30 minutes to drive here. I got here at 9:15. I did nothing wrong!"}]},{"id":"bhost0","parts":[{"who":"narrator","say":"Tommy gulps."},{"who":"tommy","say":"Okay, okay! I took orders from a man who pretends to help Rose's family. He said keep her quiet at the cannery. I never hurt her!"}]},{"id":"b394oq","parts":[{"who":"narrator","say":"Tommy smirks."},{"who":"tommy","say":"You cannot catch me out."},{"who":"narrator","say":"Look again at his times. Try once more!"}]},{"id":"1wvsv1x","parts":[{"who":"narrator","say":"Tommy says he left the harbour at 9:00 and drove for 30 minutes, but arrived at 9:15. What is wrong with his story?"}]},{"id":"1brs72k","parts":[{"who":"narrator","say":"The sun rises over Bandar Senja. Rose Whitfield has been missing since last evening. Inspector Hayes is waiting for you at the police station."}]},{"id":"11ie4hc","parts":[{"who":"narrator","say":"Your phone buzzes. Do not trust the one who helps you. Who sent it? In the town hall, a page is missing from the Town Fund book..."}]},{"id":"1jblzh4","parts":[{"who":"narrator","say":"The sky turns orange, then purple. In your mirror you see two headlights following you. Somebody does not want you to find Rose."}]},{"id":"liawo1","parts":[{"who":"narrator","say":"Night falls. Far away at the old cannery, a light flickers on. Rose's phone has only a little battery left. Time is running out."}]},{"id":"5dky9y","parts":[{"who":"narrator","say":"You found the right door in time. Rose is safe, tired and very brave."}]},{"id":"azz7k4","parts":[{"who":"narrator","say":"Mr. Cole is caught with the stolen Town Fund money and the copy Rose hid. The harbour gang helps the police block the road. Big Vince keeps his word."}]},{"id":"12uuw44","parts":[{"who":"narrator","say":"As the sun rises over Bandar Senja, Mr. Whitfield hugs his daughter."},{"who":"daniel","say":"You brought her home."},{"who":"narrator","say":"he says."}]},{"id":"1yi9tm8","parts":[{"who":"narrator","say":"You reached the cannery just in time. Rose is found hurt but alive, and Inspector Hayes takes her to the hospital."}]},{"id":"n872k8","parts":[{"who":"narrator","say":"Mr. Cole is arrested, but the case was very close. Rose will heal. The town thanks you."}]},{"id":"1wcdqgb","parts":[{"who":"narrator","say":"Rose is found safe by Inspector Hayes, but you could not prove who took her."}]},{"id":"1lfeq9t","parts":[{"who":"narrator","say":"Mr. Cole slips out of town before dawn. The Town Fund money is gone. One day you will learn how to catch him. Collect more clues next time!"}]},{"id":"d8npsq","parts":[{"who":"narrator","say":"The night ends without an answer. You did not have enough proof to name the right person."}]},{"id":"wnoyjd","parts":[{"who":"narrator","say":"Rose is still missing, and the search continues at dawn. Inspector Hayes says."},{"who":"clara","say":"Do not give up. Look at the clues again."}]},{"id":"1sa1zun","parts":[{"who":"narrator","say":"You were too late. The cannery is empty when you arrive."}]},{"id":"150veaz","parts":[{"who":"narrator","say":"Rose is not found that night. The whole town searches for days. The case is a sad one, and it teaches a hard lesson: a good detective checks every clue and never guesses."}]},{"id":"g94lsa","parts":[{"who":"jensen","say":"I have not seen Rose all week."}]},{"id":"1hopxeh","parts":[{"who":"jensen","say":"I do not owe anybody any money."}]},{"id":"1yhneyr","parts":[{"who":"jensen","say":"I was at home all night. I sent nobody anywhere."}]},{"id":"13308eh","parts":[{"who":"narrator","say":"Proof!"}]},{"id":"n23ejb","parts":[{"who":"narrator","say":"Which clue proves this is a LIE?"}]},{"id":"2g6c2a","parts":[{"who":"clara","say":"Remember: check every clue. A good detective never guesses."}]},{"id":"11smv3c","parts":[{"who":"daniel","say":"Please find my daughter. I will do anything."}]},{"id":"ydxbpe","parts":[{"who":"laura","say":"Rose is a clever girl. I hope she is safe."}]},{"id":"bkjedv","parts":[{"who":"parker","say":"Have a warm drink, dear. You look tired."}]},{"id":"2d11zv","parts":[{"who":"ethan","say":"I hope Rose is okay. She is my friend."}]},{"id":"pifnfk","parts":[{"who":"pete","say":"Fill up before the night. Roads get dark out here."}]},{"id":"wetntr","parts":[{"who":"sam","say":"Careful out there tonight, detective."}]},{"id":"8agn0w","parts":[{"who":"tommy","say":"Keep walking, detective."}]},{"id":"1gih80z","parts":[{"who":"vince","say":"We are done talking."}]},{"id":"5pkrn","parts":[{"who":"narrator","say":"Mr. Cole smiles."},{"who":"jensen","say":"I will help any way I can, detective."}]},{"id":"yry5q2","parts":[{"who":"jensen","say":"Try the harbour! I am sure Big Vince took her. Do not trust those gangsters."}]},{"id":"1nu69a6","parts":[{"who":"local","say":"A girl with a green notebook? I saw her near the tuition centre."}]},{"id":"1pwmy8k","parts":[{"who":"local","say":"Be careful at night. Strange men in dark coats walk the streets."}]},{"id":"1pykxtq","parts":[{"who":"local","say":"The police station is safe. Gangsters never go near it."}]},{"id":"1hjrpx7","parts":[{"who":"local","say":"Tommy at the night market always knows more than he says."}]},{"id":"1negcqh","parts":[{"who":"local","say":"Crates by the roadside sometimes hide useful things. Search them!"}]},{"id":"kp95ah","parts":[{"who":"local","say":"If a gangster sees you, run with Shift! Or hide behind a building and sneak with Z."}]},{"id":"lyc1ux","parts":[{"who":"local","say":"The old cinema has a back door. Men go in there after dark."}]},{"id":"2vkvvt","parts":[{"who":"local","say":"They say Rose's phone was still ringing at midnight. Her battery will not last."}]},{"id":"1ec5je7","parts":[{"who":"narrator","say":"You look around carefully..."}]},{"id":"h6k0jj","parts":[{"who":"narrator","say":"You check his times again, slowly, and the lie becomes clear."}]},{"id":"cx7lo1","parts":[{"who":"narrator","say":"The old cannery is dark and quiet. A faint light glows under a heavy door."}]},{"id":"6yti0v","parts":[{"who":"narrator","say":"You must open three doors to reach Rose."}]},{"id":"1dqb8bv","parts":[{"who":"narrator","say":"You must open three locked doors to reach Rose."}]},{"id":"1vcko7f","parts":[{"who":"narrator","say":"The old cannery smells of oil and rust. A guard with a pistol patrols the yard, but you slip past."}]},{"id":"3mdcjf","parts":[{"who":"narrator","say":"Three locked doors stand between you and Rose."}]},{"id":"kgavjv","parts":[{"who":"narrator","say":"The old cannery smells of oil, rust and fear. A guard with a pistol patrols the yard. You slip past in the shadows."}]},{"id":"1tk5q8p","parts":[{"who":"narrator","say":"The last door opens. Alarms start to ring! You have a few seconds to fix this. Answer fast!"}]},{"id":"egalww","parts":[{"who":"narrator","say":"The last door opens. A trap! Alarms ring. You have a few seconds. Answer fast!"}]},{"id":"qisjoc","parts":[{"who":"narrator","say":"The last door opens. A trap! The alarm rings and the guard runs towards you. Answer fast!"}]},{"id":"1qtqbkj","parts":[{"who":"narrator","say":"The last door opens. A trap! The alarm rings and the guard charges at you with his pistol. Answer fast!"}]},{"id":"1wtomaf","parts":[{"who":"narrator","say":"You miss, but the guard only shoves you back. You try again."}]},{"id":"yucg10","parts":[{"who":"narrator","say":"The guard shoves you hard and the alarm gets louder."}]},{"id":"eohodf","parts":[{"who":"narrator","say":"The guard hits you and you stumble. You are hurt, but you keep going."}]},{"id":"1skrspv","parts":[{"who":"narrator","say":"The guard hits you hard. Blood runs down your arm. You are badly hurt, but you keep going."}]},{"id":"1d7t9xg","parts":[{"who":"narrator","say":"You find Rose tied to a chair, tired and frightened, but alive."}]},{"id":"1kckyn8","parts":[{"who":"rose","say":"You came! I saw Mr. Cole take the money. I hid a copy of the ledger. He told me he would help my father..."}]},{"id":"pthnpv","parts":[{"who":"narrator","say":"The door bangs open. Mr. Cole stands there, smiling no more."}]},{"id":"pzxy99","parts":[{"who":"jensen","say":"Rose is confused. I have never done anything wrong."}]},{"id":"qwt07r","parts":[{"who":"narrator","say":"That clue does not prove it. Mr. Cole smirks."}]},{"id":"6aeivs","parts":[{"who":"narrator","say":"Inspector Hayes arrives. She asks you."},{"who":"clara","say":"Detective, who took Rose Whitfield?"}]},{"id":"1pm3x91","parts":[{"who":"clara","say":"Here is what I would do next."}]},{"id":"hg57pr","parts":[{"who":"narrator","say":"Hayes also repairs your car."}]},{"id":"1ex6ah4","parts":[{"who":"narrator","say":"You look closely. This goes on your Evidence board Notebook."}]},{"id":"11ipzcq","parts":[{"who":"narrator","say":"A gangster blocks your way."},{"who":"gangster","say":"Where are you going, detective?"}]},{"id":"1meaohi","parts":[{"who":"narrator","say":"A gangster grabs your coat."},{"who":"gangster","say":"Where do you think you are going?"}]},{"id":"1i0qpkh","parts":[{"who":"narrator","say":"A gangster grabs your coat and shows a knife."},{"who":"gangster","say":"Where do you think you are going?"}]},{"id":"my67h0","parts":[{"who":"narrator","say":"A huge gangster slams you against a wall."},{"who":"gangster","say":"Wrong street, detective."}]},{"id":"icqg7b","parts":[{"who":"narrator","say":"Think fast! Answer to bluff your way out."}]},{"id":"oxo1f3","parts":[{"who":"narrator","say":"You stay calm and bluff well. The gangster lets go and growls: Get lost."}]},{"id":"1fj5hj4","parts":[{"who":"narrator","say":"He pushes you away and you stumble back."}]},{"id":"1isfl70","parts":[{"who":"narrator","say":"He shoves you hard. You fall and lose a lot of time."}]},{"id":"14q8scv","parts":[{"who":"narrator","say":"He shoves you hard. You hit the ground. Everything hurts."}]},{"id":"183oav3","parts":[{"who":"narrator","say":"He punches you and throws you in the dirt. You wake up by your car."}]},{"id":"19pgx9p","parts":[{"who":"narrator","say":"You are back at your car. Be more careful!"}]},{"id":"17p4gi0","parts":[{"who":"narrator","say":"Tommy checks his watch and walks off into the dark."}]},{"id":"1d3zvsk","parts":[{"who":"narrator","say":"Tommy slips into the old cinema by the back door. You hear him say:"}]},{"id":"1jdg4k3","parts":[{"who":"tommy","say":"The boss will meet us at the old cannery."}]},{"id":"10bmthm","parts":[{"who":"narrator","say":"Good work, detective. You were not seen!"}]},{"id":"1j15xs8","parts":[{"who":"narrator","say":"Tommy got away this time. Keep going with the case."}]},{"id":"t6k6vy","parts":[{"who":"narrator","say":"You trip and fall. Everything goes dark..."}]},{"id":"w20hy1","parts":[{"who":"narrator","say":"You are hit and fall. Everything goes black..."}]},{"id":"rholro","parts":[{"who":"narrator","say":"You are shot and collapse. Everything goes black..."}]},{"id":"1ru07en","parts":[{"who":"narrator","say":"You wake up at the police station. Inspector Hayes patched you up."}]},{"id":"1psww29","parts":[{"who":"clara","say":"You were lucky, detective. Be careful out there."}]},{"id":"1kz8xfn","parts":[{"who":"narrator","say":"Your team found Rose at the old cannery!"}]},{"id":"1oto8pa","parts":[{"who":"narrator","say":"Nobody reached you in time. Everything goes dark..."}]},{"id":"l00wo1","parts":[{"who":"officer","say":"Inspector Hayes is outside at the front. Talk to her first, detective."}]},{"id":"d67lq0","parts":[{"who":"assistant","say":"Mr. Whitfield is outside. He has not slept at all since Rose went missing."}]},{"id":"1bolbuc","parts":[{"who":"student","say":"Rose always sat there. She was the best at maths patterns."}]},{"id":"1t02ru4","parts":[{"who":"student","say":"She left at half past five. She looked scared."}]},{"id":"1j7d91a","parts":[{"who":"customer","say":"The nasi lemak here is the best in Bandar Senja!"}]},{"id":"wk4g3i","parts":[{"who":"customer","say":"Did you hear? The Whitfield girl is missing. So sad."}]},{"id":"6bynle","parts":[{"who":"librarian","say":"Shhh! ... The town hall desk is outside. Young Ethan looks after the old Town Fund book."}]}]};          // filled in by tools/harvest_voice_lines.mjs
+
+// Who has which voice. "voice" = one of Google's 30 ready voices. "style" = how they speak.
+// (Google's advice: keep "style" short. The voice itself already sets man/woman/age.)
+const CAST = {
+  narrator:  { name: 'Narrator (story + questions)', voice: 'Charon',       style: 'calm mystery storyteller, clear and a little slow, for young readers', color: '#d9d4c4' },
+  clara:     { name: 'Inspector Hayes',  voice: 'Kore',          style: 'firm, kind police inspector',             color: '#2a4f9a' },
+  daniel:    { name: 'Mr. Whitfield (father)', voice: 'Iapetus', style: 'worried, tired father',                   color: '#b89a6a' },
+  laura:     { name: 'Ms. Bennett (tutor)', voice: 'Erinome',    style: 'gentle teacher, a little worried',        color: '#b04a7a' },
+  parker:    { name: 'Mrs. Parker (warung)', voice: 'Gacrux',    style: 'warm, chatty auntie',                     color: '#e0883a' },
+  ethan:     { name: 'Ethan (teen boy)', voice: 'Puck',          style: 'young, nervous but helpful',              color: '#3a8a6a' },
+  pete:      { name: 'Pete (petrol)',    voice: 'Achird',        style: 'friendly, relaxed',                       color: '#d04040' },
+  sam:       { name: 'Old Sam',          voice: 'Algenib',       style: 'old man, slow and careful',               color: '#8a6a3a' },
+  tommy:     { name: 'Tommy (runner)',   voice: 'Fenrir',        style: 'cocky street kid, a bit nervous',         color: '#8b1a1a' },
+  vince:     { name: 'Big Vince (boss)', voice: 'Alnilam',       style: 'deep, slow, tough gang boss',             color: '#555577' },
+  jensen:    { name: 'Mr. Cole (partner)', voice: 'Algieba',     style: 'smooth, too friendly, hiding something',  color: '#c8c8d8' },
+  rose:      { name: 'Rose (15)',        voice: 'Leda',          style: 'brave girl, tired and relieved',          color: '#4a8ad8' },
+  local:     { name: 'Town locals',      voice: 'Zubenelgenubi', style: 'casual, gossiping',                       color: '#9b5cf0' },
+  gangster:  { name: 'Gangsters',        voice: 'Orus',          style: 'rough, threatening',                      color: '#444' },
+  officer:   { name: 'Police officer',   voice: 'Schedar',       style: 'polite, busy',                            color: '#3c8ef0' },
+  assistant: { name: 'Shop assistant',   voice: 'Callirrhoe',    style: 'sad, quiet',                              color: '#4f7ec9' },
+  student:   { name: 'Tuition students', voice: 'Laomedeia',     style: 'young student, a bit scared',             color: '#f0d23c' },
+  customer:  { name: 'Warung customers', voice: 'Sadachbia',     style: 'lively, chatty',                          color: '#e0b13a' },
+  librarian: { name: 'Librarian',        voice: 'Vindemiatrix',  style: 'gentle, whispering a little',             color: '#6a8a3a' },
+};
+const VOICES = ['Zephyr','Puck','Charon','Kore','Fenrir','Leda','Orus','Aoede','Callirrhoe','Autonoe','Enceladus','Iapetus','Umbriel','Algieba','Despina','Erinome','Algenib','Rasalgethi','Laomedeia','Achernar','Alnilam','Schedar','Gacrux','Pulcherrima','Achird','Zubenelgenubi','Sadachbia','Sadaltager','Sulafat','Vindemiatrix'];
+
+// Google models to try, best first. The first one that works with your key is remembered.
+//  api 'interactions' = Google's newer way; api 'generate' = the older way (kept as a back-up).
+const MODELS = [
+  { id: 'gemini-3.8-flash-tts',         api: 'interactions' },
+  { id: 'gemini-3.8-flash-lite-tts',    api: 'interactions' },
+  { id: 'gemini-3.1-flash-tts-preview', api: 'interactions' },
+  { id: 'gemini-3.1-flash-tts-preview', api: 'generate' },
+  { id: 'gemini-2.5-flash-preview-tts', api: 'generate' },
+];
+const BASE = 'https://generativelanguage.googleapis.com/v1beta/';
+
+/* =====================================================================
+   1. SMALL HELPERS
+   ===================================================================== */
+const $ = (id) => document.getElementById(id);
+const store = { get: (k, d) => { try { const v = localStorage.getItem('dvm.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+                set: (k, v) => { try { localStorage.setItem('dvm.' + k, JSON.stringify(v)); } catch (e) { /* fine */ } } };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function log(t) { const d = new Date().toTimeString().slice(0, 8); $('log').textContent = d + '  ' + t + '\n' + $('log').textContent.slice(0, 6000); }
+function status(t, kind = '') { $('status').className = 'msg ' + kind; $('status').innerHTML = t; }
+
+// Every voice part = one job. File name: <line id>_<part number>.wav
+const JOBS = [];
+(VOICE_LINES ? VOICE_LINES.lines : []).forEach((l) => l.parts.forEach((p, k) => JOBS.push({ file: l.id + '_' + (k + 1) + '.wav', line: l, k, who: p.who, text: p.say })));
+
+// Saved cast changes (voice / style) from earlier visits
+const savedCast = store.get('cast', {});
+for (const k in savedCast) if (CAST[k]) Object.assign(CAST[k], savedCast[k]);
+const sig = (who) => CAST[who].voice + '|' + CAST[who].style;   // if this changes, the old file no longer matches
+
+/* =====================================================================
+   2. BROWSER STORAGE FOR FINISHED VOICES (IndexedDB)
+   ===================================================================== */
+let db = null;
+function openDb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('dusk-voice-maker', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('clips');
+    r.onsuccess = () => { db = r.result; res(db); };
+    r.onerror = () => rej(r.error);
+  });
+}
+const tx = (mode, fn) => new Promise((res, rej) => { const t = db.transaction('clips', mode); const s = t.objectStore('clips'); const out = fn(s); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); });
+const putClip = (file, rec) => tx('readwrite', (s) => s.put(rec, file));
+const delClip = (file) => tx('readwrite', (s) => s.delete(file));
+const getClip = (file) => new Promise((res) => { const r = db.transaction('clips').objectStore('clips').get(file); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); });
+const allKeys = () => new Promise((res) => { const r = db.transaction('clips').objectStore('clips').getAllKeys(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); });
+let made = new Set();   // files already made (and matching the current voice)
+
+/* =====================================================================
+   3. TALKING TO GOOGLE
+   ===================================================================== */
+// Make a WAV file around raw 16-bit PCM (the older API sends sound without a header)
+function wavFromPcm(pcm, rate = 24000) {
+  const h = new DataView(new ArrayBuffer(44)), w = (o, s) => [...s].forEach((c, i) => h.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); h.setUint32(4, 36 + pcm.length, true); w(8, 'WAVE'); w(12, 'fmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true);
+  h.setUint16(22, 1, true); h.setUint32(24, rate, true); h.setUint32(28, rate * 2, true); h.setUint16(32, 2, true); h.setUint16(34, 16, true);
+  w(36, 'data'); h.setUint32(40, pcm.length, true);
+  return new Blob([h.buffer, pcm], { type: 'audio/wav' });
+}
+const b64ToBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const isWav = (u8) => u8[0] === 82 && u8[1] === 73 && u8[2] === 70 && u8[3] === 70;   // "RIFF"
+
+class ApiError extends Error { constructor(msg, code, kind, wait) { super(msg); this.code = code; this.kind = kind; this.wait = wait; this.google = ''; } }
+// kind: 'day' = daily limit gone, 'minute' = too fast (wait), 'key' = bad key, 'model' = this model is not for you, 'other'
+function readError(code, body) {
+  const e = readError2(code, body); e.google = ((body && body.error && body.error.message) || '').slice(0, 400); return e;
+}
+function readError2(code, body) {
+  const m = (body && body.error && body.error.message) || JSON.stringify(body || {}).slice(0, 300);
+  const txt = JSON.stringify(body || {});
+  const retry = (txt.match(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/) || [])[1];
+  if (code === 400 && /API key not valid|API_KEY_INVALID/i.test(txt)) return new ApiError('This key is not valid. Copy it again from AI Studio.', code, 'key');
+  if (code === 401 || code === 403) return new ApiError('Google says this key may not use this model (' + m.slice(0, 120) + ')', code, /API key|PERMISSION_DENIED.*key/i.test(m) ? 'key' : 'model');
+  if (code === 404 || (code === 400 && /model|not found|not supported|Unknown name|interaction/i.test(m))) return new ApiError('Model not available: ' + m.slice(0, 120), code, 'model');
+  if (code === 429) {
+    if (/limit:\s*0\b/i.test(txt)) return new ApiError('This model has no free quota for your key.', code, 'model');
+    if (/PerDay|per day|RPD|daily/i.test(txt)) return new ApiError('Daily free limit reached.', code, 'day');
+    return new ApiError('Too fast for Google. Waiting a little.', code, 'minute', retry ? parseFloat(retry) : 40);
+  }
+  if (code >= 500) return new ApiError('Google is busy (' + code + '). Trying again soon.', code, 'minute', 30);
+  return new ApiError(m.slice(0, 200), code, 'other');
+}
+
+async function callModel(model, key, text, who) {
+  const c = CAST[who] || CAST.narrator;
+  let url, body;
+  if (model.api === 'interactions') {
+    url = BASE + 'interactions';
+    body = { model: model.id, input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: c.style ? [{ type: 'speech_metadata', style: c.style }] : [] }] }],
+             response_format: { type: 'audio' }, generation_config: { speech_config: [{ voice: c.voice }] } };
+  } else {
+    url = BASE + 'models/' + model.id + ':generateContent';
+    body = { contents: [{ parts: [{ text: (c.style ? 'Say this in a ' + c.style + ' way: ' : '') + text }] }],
+             generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: c.voice } } } } };
+  }
+  let r;
+  try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body) }); }
+  catch (e) { throw new ApiError('No internet connection (or it was blocked). Trying again soon.', 0, 'minute', 30); }
+  let j = null; try { j = await r.json(); } catch (e) { /* empty body */ }
+  if (!r.ok) throw readError(r.status, j);
+  // Find the audio in the answer (both API shapes)
+  let b64 = null;
+  if (j && j.steps) for (const s of j.steps) for (const it of (s.content || [])) if (it && it.data && (it.type === 'audio' || /audio/.test(it.mime_type || it.mimeType || ''))) b64 = it.data;
+  if (!b64 && j && j.candidates) for (const p of ((j.candidates[0] || {}).content || {}).parts || []) if (p.inlineData && p.inlineData.data) b64 = p.inlineData.data;
+  if (!b64 && j && j.outputs) for (const it of j.outputs) if (it && it.data) b64 = it.data;
+  if (!b64) throw new ApiError('Google answered, but with no sound in it.', 200, 'model');
+  const u8 = b64ToBytes(b64);
+  const blob = isWav(u8) ? new Blob([u8], { type: 'audio/wav' }) : wavFromPcm(u8);
+  if (blob.size < 2000) throw new ApiError('The sound came back empty. Trying again.', 200, 'minute', 10);
+  return blob;
+}
+
+// Try models in order until one works; remember it.
+async function speak(text, who) {
+  const key = $('key').value.trim();
+  if (!key) throw new ApiError('Paste your key in B1 first.', 0, 'key');
+  const remembered = store.get('model', null);
+  const order = remembered ? [MODELS.find((m) => m.id === remembered.id && m.api === remembered.api) || MODELS[0], ...MODELS] : MODELS;
+  const tried = new Set(); let lastErr = null;
+  for (const m of order) {
+    const k = m.id + '/' + m.api; if (tried.has(k)) continue; tried.add(k);
+    try { const blob = await callModel(m, key, text, who); if (!remembered || remembered.id !== m.id || remembered.api !== m.api) { store.set('model', m); log('Using model ' + m.id + ' (' + m.api + ')'); } return blob; }
+    catch (e) {
+      lastErr = e;
+      if (e.kind !== 'model' && e.kind !== 'day') throw e;           // bad key / too fast: stop here
+      log('Skipping ' + m.id + ' (' + m.api + '): ' + e.message + (e.google ? '  [Google: ' + e.google + ']' : ''));
+      if (e.kind === 'day') store.set('model', null);                 // used up today: next time start from the top again
+    }
+  }
+  if (lastErr && lastErr.kind === 'model') lastErr.kind = 'day';   // every model said no: treat as 'come back later'
+  throw lastErr || new ApiError('No voice model worked with this key.', 0, 'key');
+}
+
+/* =====================================================================
+   4. THE MAKING LOOP (one line at a time, with safety checks)
+   ===================================================================== */
+let running = false, player = null;
+function play(blob) { try { if (player) player.pause(); player = new Audio(URL.createObjectURL(blob)); player.play(); } catch (e) { /* fine */ } }
+
+async function refreshMade() {
+  made = new Set();
+  for (const f of await allKeys()) { const j = JOBS.find((x) => x.file === f); if (!j) continue; const rec = await getClip(f); if (rec && rec.sig === sig(j.who)) made.add(f); }
+  updateProgress(); drawCast(); drawLines();
+}
+function updateProgress() {
+  const n = made.size, t = JOBS.length;
+  $('bar').style.width = (t ? (100 * n / t) : 0) + '%';
+  $('totalTop').textContent = '(' + n + ' of ' + t + ' voice parts made)';
+}
+function nextResetText() {
+  // Google's daily limit resets at midnight Pacific time. Show it in this computer's own time.
+  const now = new Date(); const pt = new Date(now.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
+  const msLeft = (24 * 3600e3) - ((pt.getHours() * 60 + pt.getMinutes()) * 60e3 + pt.getSeconds() * 1e3);
+  const at = new Date(now.getTime() + msLeft);
+  return at.toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit' });
+}
+
+async function run() {
+  if (running) return;
+  if (!VOICE_LINES) { status('The line list is missing. Make this page again with tools/harvest_voice_lines.mjs.', 'bad'); return; }
+  running = true; $('start').disabled = true; $('pause').disabled = false;
+  let strikes = 0;                                  // 429s in a row: many = treat as the daily limit
+  try {
+    for (const job of JOBS) {
+      if (!running) break;
+      if (made.has(job.file)) continue;             // duplicate check: already made with this voice
+      status('Making: <b>' + esc(CAST[job.who].name) + '</b> - "' + esc(job.text.slice(0, 90)) + '"');
+      let tries = 0;
+      while (running) {
+        try {
+          const blob = await speak(job.text, job.who);
+          await putClip(job.file, { blob, who: job.who, sig: sig(job.who), text: job.text, at: Date.now() });
+          made.add(job.file); strikes = 0; updateProgress(); markRow(job.file);
+          log('Made ' + job.file + '  (' + job.who + ')');
+          break;
+        } catch (e) {
+          tries++;
+          if (e.kind === 'key') { status('🔑 ' + esc(e.message), 'bad'); running = false; break; }
+          if (e.kind === 'day' || (e.code === 429 && ++strikes >= 4)) {
+            status('🌙 <b>Google\'s free limit for today is used up.</b> Everything made so far is saved.<br>Come back after <b>' + esc(nextResetText()) + '</b> (your time) and press Start again.' + (e.google ? '<br><span class="note">Google said: ' + esc(e.google) + '</span>' : ''), 'wait');
+            log('Stopped: daily limit. ' + made.size + '/' + JOBS.length + ' made.'); running = false; break;
+          }
+          if (e.kind === 'minute' || tries < 3) {
+            const wait = Math.min(120, Math.max(10, e.wait || 20));
+            status('⏳ ' + esc(e.message) + ' Waiting ' + Math.round(wait) + ' s...', 'wait'); log('Wait ' + Math.round(wait) + 's: ' + e.message);
+            await sleep(wait * 1000); continue;
+          }
+          log('Skipped ' + job.file + ': ' + e.message + ' (try "Redo" on that line later)'); break;
+        }
+      }
+      if (!running) break;
+      await sleep(parseFloat($('gap').value) * 1000);   // be gentle: stay under the per-minute limit
+    }
+    if (made.size >= JOBS.length) status('✅ <b>All ' + JOBS.length + ' voice parts are made!</b> Go to B4 and download the zip.', 'ok');
+    else if (running) status('Paused. ' + made.size + ' of ' + JOBS.length + ' made. Press Start to carry on.', 'wait');
+  } finally { running = false; $('start').disabled = false; $('pause').disabled = true; drawCast(); }
+}
+
+/* =====================================================================
+   5. ZIP (no extra library: a simple "stored" zip, made by hand)
+   ===================================================================== */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (u8) => { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+const DOS_DATE = (() => { const d = new Date(); return ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(); })();   // file date shown in the zip
+function makeZip(files) {   // files: [{ name, data: Uint8Array }]
+  const enc = new TextEncoder(), parts = [], central = []; let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(12, DOS_DATE, true); lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true); lh.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(lh.buffer), name, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(14, DOS_DATE, true); ch.setUint32(16, crc, true); ch.setUint32(20, size, true); ch.setUint32(24, size, true);
+    ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + size;
+  }
+  const cSize = central.reduce((n, a) => n + a.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
+async function downloadZip() {
+  $('zipMsg').innerHTML = '<div class="msg wait">Packing...</div>';
+  const files = [], manifest = { game: 'Dusk Town', version: '4.2', made: new Date().toISOString(), model: store.get('model', null), cast: {}, lines: {} };
+  for (const k in CAST) manifest.cast[k] = { voice: CAST[k].voice, style: CAST[k].style };
+  for (const job of JOBS) {
+    if (!made.has(job.file)) continue;
+    const rec = await getClip(job.file); if (!rec) continue;
+    files.push({ name: 'voices/' + job.file, data: new Uint8Array(await rec.blob.arrayBuffer()) });
+    (manifest.lines[job.line.id] = manifest.lines[job.line.id] || []).push({ file: job.file, who: job.who, text: job.text });
+  }
+  manifest.done = files.length; manifest.total = JOBS.length;
+  files.unshift({ name: 'voices.json', data: new TextEncoder().encode(JSON.stringify(manifest, null, 1)) });
+  const blob = makeZip(files), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'dusk-voices.zip'; a.click();
+  $('zipMsg').innerHTML = '<div class="msg ok">Downloaded <b>dusk-voices.zip</b> (' + (files.length - 1) + ' of ' + JOBS.length + ' voice parts, ' + (blob.size / 1048576).toFixed(1) + ' MB).' +
+    (files.length - 1 < JOBS.length ? ' Some are not made yet: that is fine, the game uses the computer voice for those.' : '') + '</div>';
+}
+
+
+/* =====================================================================
+   PART A: MUSIC PROMPTS (for the Gemini app "Create music" tool)
+   The game will look for these exact file names. To change a mood, edit the prompt text here.
+   ===================================================================== */
+const MUSIC = [
+  { file: 'music_title_day', len: 'Full (2-3 min)', prompt: 'Instrumental only, no vocals. Calm, curious small-town mystery theme for a children\'s detective game set in a sleepy Malaysian seaside town in the morning. Soft piano melody, light plucked strings, gentle shaker and a few soft gamelan-style bells. Warm and hopeful with a little mystery. Slow, steady tempo around 85 BPM. Same mood all the way through so it can loop. No big ending, no fade-out.' },
+  { file: 'music_night', len: 'Full (2-3 min)', prompt: 'Instrumental only, no vocals. Tense, sneaky night-time detective music for a children\'s mystery game. Low cello and bass drone, soft ticking clock rhythm, quiet muted trumpet notes, dark synth pad, a slow soft heartbeat-like pulse. Suspenseful and dark but not horror, not too scary for ages 8 to 15. Slow tempo around 70 BPM. Same mood all the way through so it can loop. No big ending, no fade-out.' },
+  { file: 'music_chase', len: 'Full (2-3 min)', prompt: 'Instrumental only, no vocals. Fast, exciting car-chase and danger music for a children\'s detective game. Driving drums, fast staccato strings, pulsing synth bass, short brass hits. Urgent and thrilling like an action movie chase, but not horror. Fast tempo around 150 BPM. Same energy all the way through so it can loop. No big ending, no fade-out.' },
+  { file: 'music_ending_good', len: 'Short (about 1 min)', prompt: 'Instrumental only, no vocals. Warm, triumphant sunrise ending for a children\'s detective game: the missing girl is found safe and the case is solved. Gentle piano that grows into full strings and soft brass, uplifting and emotional, a feeling of relief and pride. Medium tempo. A clear, satisfying ending.' },
+  { file: 'music_ending_sad', len: 'Short (about 1 min)', prompt: 'Instrumental only, no vocals. Quiet, thoughtful ending music for a children\'s detective game when the case is not solved. Soft solo piano with a light string pad, a little sad but hopeful, gentle and calm, suitable for children. Slow tempo. A soft, clear ending.' },
+  { file: 'amb_rain', len: 'Short (about 1 min)', prompt: 'No music. No melody, no instruments, no drums, no vocals. Only the natural sound of steady tropical rain falling on tin roofs and a wet town road at night, water dripping from gutters, very distant thunder once or twice. Even and steady so it can loop.' },
+  { file: 'amb_night', len: 'Short (about 1 min)', prompt: 'No music. No melody, no instruments, no drums, no vocals. Only the natural night sounds of a quiet Malaysian town: crickets, cicadas, frogs, a light warm breeze, a dog barking far away once. Calm and even so it can loop.' },
+  { file: 'amb_town', len: 'Short (about 1 min)', prompt: 'No music. No melody, no instruments, no drums, no vocals. Only the sound of a busy evening night market in a small Malaysian town: crowd chatter with no clear words, food sizzling on a hot wok, plates and cups, motorbikes passing far away. Even and steady so it can loop.' },
+  { file: 'amb_sea', len: 'Short (about 1 min)', prompt: 'No music. No melody, no instruments, no drums, no vocals. Only the sound of a small fishing harbour at dusk: waves slapping against a wooden pier, boats creaking on ropes, a few seagulls, gentle sea wind. Calm and even so it can loop.' },
+];
+function drawMusic() {
+  const done = store.get('musicDone', {}), tb = $('music').tBodies[0]; tb.innerHTML = '';
+  MUSIC.forEach((m, i) => {
+    const tr = document.createElement('tr'), num = m.file.startsWith('amb') ? 'S' + (i - 4) : 'M' + (i + 1);
+    tr.innerHTML = '<td><input type="checkbox"' + (done[m.file] ? ' checked' : '') + '></td><td><b>' + num + '</b></td><td><code>' + m.file + '</code></td><td class="note">' + m.len + '</td>' +
+      '<td class="t note" style="font-size:12.5px">' + esc(m.prompt) + '</td><td><button class="gold">Copy</button></td>';
+    tr.querySelector('input').onchange = (e) => { const d = store.get('musicDone', {}); d[m.file] = e.target.checked; store.set('musicDone', d); };
+    const b = tr.querySelector('button');
+    b.onclick = async () => { try { await navigator.clipboard.writeText(m.prompt); } catch (e) { const t = document.createElement('textarea'); t.value = m.prompt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); } b.textContent = 'Copied!'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); };
+    tb.appendChild(tr);
+  });
+}
+
+/* =====================================================================
+   6. SCREEN: cast table, line list, buttons
+   ===================================================================== */
+function countFor(who) { return JOBS.filter((j) => j.who === who).length; }
+function drawCast() {
+  const tb = $('cast').tBodies[0]; tb.innerHTML = '';
+  for (const who in CAST) {
+    const n = countFor(who); if (!n) continue;
+    const c = CAST[who], done = JOBS.filter((j) => j.who === who && made.has(j.file)).length;
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td><span class="dot" style="background:' + c.color + '"></span>' + esc(c.name) + '</td><td>' + done + ' / ' + n + '</td>' +
+      '<td><select>' + VOICES.map((v) => '<option' + (v === c.voice ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></td>' +
+      '<td><input type="text" value="' + esc(c.style) + '" style="width:100%"></td><td style="white-space:nowrap"><button title="Hear a sample">▶</button><button title="Make this character again">Redo</button></td>';
+    const [sel, inp] = [tr.querySelector('select'), tr.querySelector('input')], [btnPlay, btnRedo] = tr.querySelectorAll('button');
+    const save = () => { c.voice = sel.value; c.style = inp.value.trim(); const sc = store.get('cast', {}); sc[who] = { voice: c.voice, style: c.style }; store.set('cast', sc); refreshMade(); };
+    sel.onchange = save; inp.onchange = save;
+    btnPlay.onclick = async () => {
+      const sample = (JOBS.find((j) => j.who === who) || {}).text || 'Hello detective.';
+      btnPlay.disabled = true; try { play(await speak(sample, who)); } catch (e) { alert(e.message); } btnPlay.disabled = false;
+    };
+    btnRedo.onclick = async () => {
+      if (!confirm('Make all ' + n + ' lines of ' + c.name + ' again? (The old ones are removed.)')) return;
+      for (const j of JOBS) if (j.who === who) await delClip(j.file);
+      refreshMade();
+    };
+    tb.appendChild(tr);
+  }
+}
+function drawLines() {
+  const tb = $('lines').tBodies[0], fw = $('filter').value, fd = $('filterDone').value; tb.innerHTML = '';
+  for (const job of JOBS) {
+    const isDone = made.has(job.file);
+    if (fw && job.who !== fw) continue; if (fd === 'done' && !isDone) continue; if (fd === 'todo' && isDone) continue;
+    const tr = document.createElement('tr'); tr.id = 'row_' + job.file;
+    tr.innerHTML = '<td><span class="tag" style="border-left:4px solid ' + CAST[job.who].color + '">' + esc(CAST[job.who].name) + '</span></td><td class="t">' + esc(job.text) + '</td>' +
+      '<td class="' + (isDone ? 'done' : 'todo') + '">' + (isDone ? '✔' : '…') + '</td><td style="white-space:nowrap"><button ' + (isDone ? '' : 'disabled') + '>▶</button><button>Redo</button></td>';
+    const [b1, b2] = tr.querySelectorAll('button');
+    b1.onclick = async () => { const r = await getClip(job.file); if (r) play(r.blob); };
+    b2.onclick = async () => {
+      b2.disabled = true; b2.textContent = '...';
+      try { const blob = await speak(job.text, job.who); await putClip(job.file, { blob, who: job.who, sig: sig(job.who), text: job.text, at: Date.now() }); made.add(job.file); updateProgress(); play(blob); markRow(job.file); }
+      catch (e) { alert(e.message); }
+      b2.disabled = false; b2.textContent = 'Redo';
+    };
+    tb.appendChild(tr);
+  }
+}
+function markRow(file) { const tr = $('row_' + file); if (!tr) return; const td = tr.children[2]; td.className = 'done'; td.textContent = '✔'; tr.querySelector('button').disabled = false; }
+
+async function testKey() {
+  $('keyMsg').innerHTML = '<div class="msg wait">Testing...</div>'; store.set('model', null);
+  try {
+    const blob = await speak('Good evening, detective. Your voices are ready to be made.', 'narrator');
+    play(blob); const m = store.get('model', {});
+    $('keyMsg').innerHTML = '<div class="msg ok">✅ Your key works! You should hear the narrator now. (Model: ' + esc(m.id || '?') + ')</div>';
+  } catch (e) { $('keyMsg').innerHTML = '<div class="msg bad">❌ ' + esc(e.message) + (e.kind === 'day' ? ' (All ' + MODELS.length + ' Google voice models said no for today.)' : '') + (e.google ? '<br><span class="note">Google said: ' + esc(e.google) + '</span>' : '') + '<br><span class="note">The black log box in B3 lists each model tried.</span></div>'; }
+}
+
+(async function init() {
+  drawMusic();
+  $('key').value = store.get('key', '');
+  $('key').onchange = () => store.set('key', $('key').value.trim());
+  $('showKey').onclick = () => { const k = $('key'); k.type = k.type === 'password' ? 'text' : 'password'; };
+  $('testKey').onclick = () => { store.set('key', $('key').value.trim()); testKey(); };
+  $('start').onclick = () => { store.set('key', $('key').value.trim()); run(); };
+  $('pause').onclick = () => { running = false; status('Pausing after this line...', 'wait'); };
+  $('zip').onclick = downloadZip;
+  $('wipe').onclick = async () => { if (!confirm('Delete ALL made voices from this browser? (Only do this to start fresh.)')) return; for (const f of await allKeys()) await delClip(f); refreshMade(); };
+  for (const who in CAST) if (countFor(who)) $('filter').insertAdjacentHTML('beforeend', '<option value="' + who + '">' + esc(CAST[who].name) + '</option>');
+  $('filter').onchange = drawLines; $('filterDone').onchange = drawLines;
+  try { await openDb(); } catch (e) { status('This browser cannot save voices (private window?). Please use a normal Chrome window.', 'bad'); return; }
+  await refreshMade();
+  status(made.size ? made.size + ' of ' + JOBS.length + ' already made. Press Start to carry on.' : 'Ready. ' + JOBS.length + ' voice parts to make. Do B1, then press Start.');
+  window.__dvm = { JOBS, CAST, made: () => made.size, run, downloadZip, speak };   // test hook
+})();
+</script>
+</body>
+</html>
